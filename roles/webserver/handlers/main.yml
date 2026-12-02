@@ -1,0 +1,11 @@
+---
+- name: Validar configuracion Nginx
+  ansible.builtin.command: /usr/sbin/nginx -t
+  changed_when: false
+  listen: Reiniciar Nginx
+
+- name: Reiniciar servicio Nginx
+  ansible.builtin.service:
+    name: nginx
+    state: restarted
+  listen: Reiniciar Nginx

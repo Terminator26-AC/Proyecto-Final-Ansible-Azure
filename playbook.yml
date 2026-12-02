@@ -1,0 +1,40 @@
+---
+- name: Configurar servidores web en Azure
+  hosts: azure
+  become: true
+  gather_facts: true
+
+  tasks:
+
+    - name: Abrir puertos web en firewalld
+      ansible.posix.firewalld:
+        port: "{{ item }}/tcp"
+        permanent: true
+        immediate: true
+        state: enabled
+      loop: "{{ ports }}"
+
+    - name: Comprobar directorio companyplus
+      ansible.builtin.stat:
+        path: /var/www/html/www.companyplus.com
+      register: companyplus_dir
+
+    - name: Validar existencia del directorio web
+      block:
+        - name: Mostrar error si no existe
+          ansible.builtin.debug:
+            msg: "ERROR: El directorio www.companyplus.com no existe"
+          when: not companyplus_dir.stat.exists
+
+        - name: Confirmar que existe el directorio
+          ansible.builtin.debug:
+            msg: "El directorio www.companyplus.com existe"
+          when: companyplus_dir.stat.exists
+
+    - name: Ejecutar rol webserver
+      ansible.builtin.include_role:
+        name: webserver
+      vars:
+        app_root: html_demo_site-main
+        server_name: "{{ ansible_default_ipv4.address }}"
+        document_root: /var/www/html
